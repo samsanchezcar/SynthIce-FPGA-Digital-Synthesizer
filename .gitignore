@@ -1,0 +1,8 @@
+build/
+sim/
+*.bin
+*.asc
+*.json
+*.vcd
+*.log
+__pycache__/

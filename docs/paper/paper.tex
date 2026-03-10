@@ -1,0 +1,1141 @@
+\documentclass[journal]{IEEEtran}
+\usepackage[utf8]{inputenc}
+\usepackage{booktabs}
+\usepackage{circuitikz}
+\usepackage{textcomp}      
+\usepackage{listings}
+\usepackage{cite}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\lstdefinestyle{verilogStyle}{
+    language=Verilog,
+    basicstyle=\ttfamily\footnotesize,
+    keywordstyle=\color{blue},
+    commentstyle=\color{gray},
+    stringstyle=\color{red},
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    stepnumber=1,
+    breaklines=true,
+    showstringspaces=false,
+    tabsize=4,
+    frame=single
+}
+\ifCLASSINFOpdf
+\usepackage{tikz}
+\usetikzlibrary{shapes, arrows, positioning}
+\usepackage{float}
+\DeclareGraphicsExtensions{.pdf,.jpeg,.png}
+\usepackage{amsmath}
+\usepackage[caption=false,font=normalsize,labelfont=sf,textfont=sf]{subfig}
+\usepackage{stfloats}
+\hyphenation{op-tical net-works semi-conduc-tor}
+
+
+% Mis paquetes usados
+
+\renewcommand\IEEEkeywordsname{Palabras Clave}
+\usepackage{multirow, array}
+\usepackage{amsmath}
+\usepackage{graphics}
+%%\usepackage{listings}
+\usepackage{amsmath}
+\usepackage{xcolor}
+
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+
+\lstdefinestyle{verilog}{
+    backgroundcolor=\color{white},   
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{magenta},
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    basicstyle=\ttfamily\footnotesize,
+    breakatwhitespace=false,         
+    breaklines=true,                 
+    captionpos=b,                    
+    keepspaces=true,                 
+    numbers=left,                    
+    numbersep=5pt,                  
+    showspaces=false,                
+    showstringspaces=false,
+    showtabs=false,                  
+    tabsize=2,
+    language=Verilog
+}
+
+\begin{document}
+%
+% paper title
+\title{SynthIce: Sintetizador basado en FPGA para Síntesis, Modulación y Reproducción de Audio Digital}
+
+% author names and IEEE memberships
+\author{
+    Sanchez~Cardenas~Samuel~David,~\IEEEmembership{samsanchezca@unal.edu.co}, \\
+    Álvarez~Chaparro~Paula~Valentina,~\IEEEmembership{palvarezch@unal.edu.co}, \\
+    Segovia~Arteaga~Dayanna,~\IEEEmembership{daarteagas@unal.edu.co}, \\
+}   
+
+
+% The paper headers
+\markboth{Universidad Nacional de Colombia, Facultad de Ingeniería Electrónica Digital I, 2024-S2}%
+{}
+% make the title area
+\maketitle
+
+% As a general rule, do not put math, special symbols or citations
+% in the abstract or keywords.
+\renewcommand{\abstractname}{Resumen}
+\begin{abstract}
+    Este trabajo presenta el diseño e implementación de \textit{SynthIce}, un sintetizador digital basado en FPGA que permite la síntesis y modulación de sonido en tiempo real. El sistema se desarrolla sobre la FPGA \textit{BlackIce40} utilizando el lenguaje de descripción de hardware Verilog y sigue una metodología de diseño \textit{top-down}. \textit{SynthIce} está diseñado como una herramienta educativa y accesible para la exploración de conceptos de síntesis de sonido digital, permitiendo a los usuarios generar y manipular notas musicales mediante pulsadores, controlar parámetros de modulación con encoders y reproducir pistas almacenadas en memoria. El diseño incorpora módulos de generación de ondas, modulación de frecuencia y conversión digital-analógica para la salida de audio. Se detallan las etapas de especificación, modelado, integración y optimización del sistema, garantizando un alto grado de eficiencia y flexibilidad en la implementación en FPGA.
+\end{abstract}
+
+\renewcommand{\abstractname}{Abstract} % Cambia el título para el abstract en inglés
+\begin{abstract}
+    This paper presents the design and implementation of \textit{SynthIce}, an FPGA-based digital synthesizer for real-time sound synthesis and modulation. The system is developed on the \textit{BlackIce40} FPGA using the Verilog hardware description language and follows a \textit{top-down} design methodology. \textit{SynthIce} is designed as an educational and accessible tool for exploring digital sound synthesis concepts, allowing users to generate and manipulate musical notes via push buttons, control modulation parameters with rotary encoders, and playback stored tracks from memory. The design includes waveform generation, frequency modulation, and digital-to-analog conversion modules for audio output. The document details the specification, modeling, integration, and optimization stages, ensuring high efficiency and flexibility in the FPGA implementation.
+\end{abstract}
+
+\begin{IEEEkeywords}
+FPGA, Verilog, síntesis de sonido digital, modulación de audio, conversión digital-analógica, \textit{Direct Digital Synthesis} (DDS), \textit{SynthIce}.
+\end{IEEEkeywords}
+
+\IEEEpeerreviewmaketitle
+
+
+\section{Introducción}
+
+\IEEEPARstart{E}{l} avance de la electrónica digital ha facilitado el desarrollo de sistemas compactos y eficientes para la producción de sonido. Los sintetizadores y controladores MIDI son herramientas fundamentales para músicos y productores, permitiendo la generación y modificación de sonidos digitales a partir de señales de control. Sin embargo, muchos de estos dispositivos cuentan con arquitecturas complejas que pueden ser innecesarias para usuarios principiantes o aplicaciones específicas.
+
+El proyecto \textit{SynthIce: FPGA MIDI Lite para Síntesis de Sonido Digital} tuvo como objetivo el diseño de un sintetizador digital y controlador de notas musicales basado en la FPGA BlackIce40, utilizando Verilog. Proporcionando así una solución accesible y eficiente que cuenta con el uso y creación de módulos de procesamiento paralelo y manipulación de señales mediante Verilog y la FPGA.
+
+Además, el uso de FPGAs, permite implementar diseños complejos como el DDS, superando las limitaciones y costos de los circuitos analógicos. Gracias a su procesamiento paralelo, la FPGA mejora la eficiencia y reduce la latencia en la conversión de fase a amplitud \cite{FPGABased}. Además, las FPGAs facilitan la producción simultánea de múltiples sonidos, mejorando la libertad tímbrica en sintetizadores \cite{StudyFPGASynthesizer}.
+
+Esta flexibilidad se refleja en implementaciones precisas y de alto rendimiento. Bergeron y Willson \cite{1GHzFPGA} presentaron un sintetizador de frecuencia directa basado en FPGA con alta precisión, mientras que Omran et al. \cite{DirectDigitalFPGA} destacaron el uso de técnicas como el sobre-muestreo y la reducción de ruido, elementos igualmente considerados en este proyecto.
+
+De este modo, el presente diseño adoptó un enfoque \textit{top-down}, comenzando desde un alto nivel de abstracción y descomponiendo el sistema en módulos jerárquicos que se implementaron de manera eficiente en la FPGA \cite{harris2022digital}. Abordando las siguientes etapas fundamentales:
+
+\begin{itemize}
+    \item Especificación de Funcionalidad: Se identificaron las características esenciales, requerimientos funcionales, no funcionales, entre otros.
+    \item Modelado en Verilog y Montaje: Se describió en Verilog cada módulo del sistema (síntesis, reproducción, modulación), permitiendo su ejecución paralela en la FPGA a parte de las implementaciones físicas.
+    \item Pruebas y Verificación: Se simularon y probaron los módulos en la FPGA para garantizar el cumplimiento de los requisitos de funcionalidad y rendimiento.
+    \item Integración y Optimización: Se integraron los módulos y se optimizó el rendimiento, la eficiencia energética y la estabilidad del diseño.
+\end{itemize}
+
+Para realizar este proceso correctamente, se desarrollaron los siguientes componentes principales:
+
+\begin{itemize}
+    \item Interfaz de entrada amigable para recibir señales de control y generar notas musicales.
+    \item Sistema de control y modulación para gestionar parámetros de la síntesis en tiempo real.
+    \item Módulo de síntesis de sonido basado en técnicas de generación de ondas digitales.
+    \item Conversión Digital-Analógica y amplificación para la salida de audio.
+    \item Encoder para el ajuste de parámetros de la síntesis.
+    \item Memoria para almacenar una pista almacenada que el sistema reproduce en tiempo real.
+\end{itemize}
+
+La implementación de los módulos en Verilog permitió una descripción modular y optimizada, aprovechando las capacidades paralelas de la FPGA BlackIce40. El proyecto implementó la síntesis y modulación de notas musicales a través de módulos físicos, controlando las ondas generadas en tiempo real, sin depender de tablas de búsqueda o simulaciones externas. Además de la Generación de una pista almacenada en memoria.
+
+\section{Objetivo}
+
+\textit{SynthIce} busca ofrecer un dispositivo compacto y educativo que permita explorar conceptos de síntesis de sonido digital y diseño de hardware en FPGA, sin la necesidad de hardware especializado costoso.
+El presente  documento detalla el proceso de diseño de SynthIce paso a paso, abordando las etapas de modelado, verificación, integración y optimización, así como las decisiones tomadas durante la implementación del sintetizador digital en la FPGA.
+
+\section{Especificaciones de Diseño}
+
+El proyecto SynthIce consiste en el diseño y desarrollo de un sintetizador, modulador y controlador de sonido digital basado en una FPGA. Es importante resaltar que en Anexo \ref{Teoria musical} se encuentra la teoría musical necesaria para realizar el proceso de diseño.
+
+El sistema será alimentado con 5V, utilizando una de las opciones de alimentación que ofrece la FPGA BlackIce, asegurando compatibilidad con los módulos y componentes del circuito. Esta elección permite una integración eficiente con las entradas y salidas, manteniendo un consumo energético adecuado.\\
+
+\textbf{Entradas y Salidas\\}
+Las entradas del sistema serán las siguientes:
+
+\begin{itemize}
+    \item 5 pulsadores, cada uno correspondiente a una nota musical específica de la cuarta octava (C4 a B4), incluyendo los semitonos. Estos pulsadores permitirán la selección y reproducción de una o varias notas.
+    \item Un interruptor de botón para reproducir una pista pregrabada que corresponde a una melodía.
+    \item Un encoder rotativo para modular el tono de las notas musicales. Este encoder controlará una frecuencia moduladora de hasta 30 Hz, que será añadida o restada a cada nota generada, permitiendo modificar su tono en tiempo real.
+    \item Un encoder rotativo para ajustar la velocidad de reproducción de las pistas almacenadas. Este encoder permitirá controlar el BPM (pulsos por minuto) de la armonía que se está reproduciendo, con un rango de 60 a 180 BPM.\\
+\end{itemize} 
+
+Por otro lado, las salidas del sistema serán las siguientes:
+
+\begin{itemize}
+    \item Señal de audio combinada y modulada. La salida principal será una señal de audio que combine las notas generadas y la melodía almacenada. Esta señal será enviada a dos parlantes para su reproducción.
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    % Espacio para el diagrama de caja negra
+    \includegraphics[width=0.5\textwidth]{Imagenes/caja_negraa.png}
+    \caption{Diagrama de Caja Negra de SynthIce}
+\end{figure}
+
+\subsection*{Requerimientos}
+
+A partir del diseño propuesto y su arquitectura, se han identificado dos categorías de requerimientos fundamentales para garantizar la funcionalidad y el rendimiento óptimo del sistema: requerimientos funcionales, que establecen las características esenciales del sintetizador, y requerimientos no funcionales, que definen criterios de eficiencia, usabilidad y escalabilidad del diseño.
+
+\subsubsection*{Requerimientos funcionales}
+\begin{itemize}
+    \item El sistema debe generar varias notas musicales de la cuarta octava del piano (entre C4 y B4) mediante un teclado interactivo basado en pulsadores. Cada nota debe producirse con una señal de onda cuadrada ajustada a la frecuencia correspondiente.
+    
+    \item El sistema debe almacenar y reproducir al menos una melodía pregrabada con una duración de 4 compases. La reproducción de la pista se debe controlar con un swicth de botón.
+
+    \item El sistema debe contar con una etapa de modulación en tiempo real controlada por encoders, permitiendo:
+    \begin{itemize}
+        \item Ajustar la frecuencia de modulación de las notas individuales dentro de un rango configurable (hasta 30 Hz), sin alterar la tonalidad ni generar distorsiones audibles.
+        \item Controlar la velocidad de reproducción de la pista almacenada, modificando su BPM en un rango de 60 a 180 BPM sin interrupciones ni pérdida de calidad.
+    \end{itemize}
+
+    \item El sistema debe permitir la combinación de señales musicales, asegurando:
+    \begin{itemize}
+        \item La reproducción simultánea de múltiples notas cuando se presionen varios pulsadores, permitiendo la formación de acordes.
+        \item La superposición de una nota generada manualmente con la reproducción de una melodía pregrabada.
+    \end{itemize}
+
+    \item La salida del sistema debe ser una señal de audio digital combinada y modulada, compatible con un amplificador externo para su conversión a señal analógica y reproducción en altavoces.
+\end{itemize}
+
+\subsubsection*{Requerimientos no funcionales}
+\begin{itemize}
+    \item El sistema debe optimizar el uso de recursos en la FPGA, asegurando una implementación eficiente en términos de memoria y lógica combinacional sin exceder la capacidad de la BlackIce40.
+
+    \item Debe contar con una interfaz de usuario intuitiva, accesible para usuarios sin conocimientos avanzados en electrónica o síntesis de sonido. Los controles deben ser de fácil manipulación y respuesta inmediata.
+
+    \item El diseño físico debe ser compacto y robusto, adecuado para su montaje en una PCB, asegurando portabilidad y durabilidad.
+
+    \item El sistema debe ser compatible con periféricos de hardware estándar, como altavoces, displays y amplificadores, permitiendo su integración con equipos de audio convencionales.
+
+    \item La alimentación debe realizarse mediante USB Micro de 5V, garantizando que la FPGA y los módulos asociados puedan operar sin necesidad de fuentes de alimentación externas adicionales.
+
+    \item Se debe minimizar el consumo energético, asegurando que el sistema funcione correctamente con la alimentación USB sin superar los límites de corriente permitidos.
+
+    \item El diseño debe permitir expansión y actualización modular, facilitando la incorporación de nuevas funciones como efectos de sonido o controladores adicionales sin modificar significativamente el hardware.
+    
+\end{itemize}
+
+Dentro de este marco de ideas, para el cumplimiento de cada requerimiento funcional se decidió que el sistema estará compuesto por tres módulos principales:
+
+\begin{itemize}
+    \item Sintetizador
+    \item Reproductor de Pistas
+    \item Reproductor de Audio
+\end{itemize}
+
+Los cuales poseen la siguiente interconexión:
+
+\begin{figure}[H]
+    \centering
+    % Espacio para el diagrama de caja gris
+    \includegraphics[width=0.5\textwidth]{Imagenes/diag_caja_gris.png}
+    \caption{Diagrama de Caja Gris de SynthIce}
+\end{figure}
+
+Este sistema permite sintetizar y modular señales de audio a partir de dos fuentes: una entrada manual mediante pulsadores y la reproducción de pistas almacenadas en memoria. La entrada manual cuenta con 5 pulsadores que activan un sintetizador de onda cuadrada con frecuencias correspondientes a notas musicales. Además, un encoder externo permite modular la frecuencia en un rango de 0 a 30 Hz.
+\\
+Por otro lado, el sistema reproduce melodías almacenadas mediante un divisor de frecuencias dinámico, con un modulador de velocidad ajustable por encoder. Ambas señales se combinan en un sumador análogo, se amplifican y procesan para generar el audio de salida. Este sintetizador digital ofrece flexibilidad en la manipulación del tono y la velocidad en tiempo real.
+
+\subsection{Sintetizador}
+El módulo de \textit{Sintetizador} se encargará de generar las notas musicales mediante una señal cuadrada, que es la forma de onda básica utilizada para la síntesis de sonidos en este diseño. Al presionar uno de los pulsadores correspondientes a una nota (C4, C\#4, D4, etc.), este módulo utilizará el reloj de la FPGA y los divisores de frecuencia para generar la frecuencia correcta para cada nota.\\
+El diagrama general para este modulo corresponde al que se observa en la Figura \ref{fig:gen}.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{Imagenes/dig-sintetizador.png}
+    \caption{Diagrama para la generación de notas.}
+    \label{fig:gen}
+\end{figure}
+ \textbf{Entradas:}
+\begin{itemize}
+    \item \textit{Pulsadores:} Cada pulsador representa una nota específica. \\ El módulo convierte la señal del pulsador en un código, el cual es mapeado a un divisor de reloj específico para generar la frecuencia correspondiente a la nota seleccionada.\\
+    \item \textit{Reloj FPGA: }La FPGA cuenta con un reloj de alta frecuencia (25 MHz). Este reloj es demasiado rápido para la generación de ondas audibles, por lo que es necesario dividirlo.
+\end{itemize}
+\textbf{Salidas:}
+\begin{itemize}
+    \item \textit{Ondas cuadradas: } 
+    Este módulo alterna la salida de la señal de acuerdo con la frecuencia determinada por el divisor de reloj, generando una onda cuadrada con ciclo de trabajo del 50\%.\\
+\end{itemize}
+\textbf{Proceso:}
+\begin{itemize}
+    \item \textit{Divisor de reloj: }El divisor de reloj ajusta la frecuencia del reloj principal para producir la frecuencia de la nota seleccionada. Se usa un contador que cambia el estado de salida cuando alcanza un valor específico:
+\begin{equation}
+    f_{salida} = \frac{f_{entrada}}{N}
+\end{equation}
+Donde $f_{entrada}$ es la frecuencia del reloj original y $N$ es el divisor de frecuencia calculado para la nota seleccionada.\\
+\end{itemize}
+
+A dicha sección se le adiciona otro divisor de frecuencia diseñado para generar una onda cuadrada cuya frecuencia de salida puede ajustarse dinámicamente mediante la entrada de modulación que corresponde a uno de los encoders. La salida se encarga de modificar la señal generada de las notas para permitir variaciones en el tono, lo cual es útil en un sintetizador para efectos de vibrato o cambios sutiles en la afinación.
+
+Este módulo es fundamental, ya que es el encargado de transformar las señales digitales que representan las notas en ondas cuadradas, procesarlas y modularlas.
+Los pulsadores a usar son los de la Figura \ref{fig:pulsadores}.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\linewidth]{Imagenes/Teclado de membrana de 4 botones, Matriz de 1x4 pulsadores (KEY-1X4).jpg}
+    \caption{Teclado de membrana. Tomado de: https://www.mactronica.com.co/teclado-membrana-de-4-canales}
+    \label{fig:pulsadores}
+\end{figure}
+
+\subsection{Reproductor de Pistas}
+
+El módulo \textit{Reproductor de Pistas} se encarga de gestionar la reproducción de las pistas almacenadas en memoria. Este módulo tiene dos tareas principales: almacena la pista pregrabada en un módulo y la reproduce mediante el switch de switch de botón, junto con ajustar la velocidad de reproducción de la pista mediante el encoder que controla los BPM (tempo) de la reproducción.
+
+\textbf{Entradas:}
+\begin{itemize}
+    \item Switch de reproducción de pista: Un interruptor para reproducir la melodía, cada vez que se presione se volverá a reproducir desde el inicio.
+    \item Encoder de velocidad de pista: Un encoder rotativo que ajustará la velocidad de reproducción de la pista, controlando el BPM de la armonía.
+\end{itemize}
+
+\textbf{Salidas:}
+\begin{itemize}
+    \item Señales de la pista seleccionada: La señal de la pista, que contiene la secuencia de notas correspondiente.
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{Imagenes/Diagrama Reproductor Pistas.png}
+    \caption{Diagrama Módulo de Generación de Pistas}
+    \label{fig:Reproductor-Pistas}
+\end{figure}
+
+El \textit{Reproductor de Pistas} está compuesto por varios bloques funcionales. En primer lugar, tiene como entrada al \textit{Switch de reproducción de pista} con la que permite que se propague. Además, el encoder rotativo de modulación de velocidad de pista controla la velocidad de reproducción de la pista, ajustando los BPM de la armonía, lo que modifica la velocidad a la que los acordes pregrabados (pistas) se reproducen.
+
+El bloque de \textit{Memoria} almacena el valor de las frecuencias de las notas de los acordes de la pista seleccionada en un módulo que se comporta como una memoria ROM de 32 bytes. El \textit{reproductor} es responsable de extraer las frecuencias de la memoria, y el \textit{Contador con Clock Variable} recorre la memoria con un reloj variable que se ajusta con la velocidad proporcionada por el encoder rotativo. Este contador se utiliza para generar la secuencia de las notas del acorde en función de la velocidad de reproducción configurada. Finalmente, el \textit{divisor de frecuencias dinámico} toma los valores de las frecuencias y genera señales con una frecuencia de salida variable en tiempo real que se enviarán al sistema de reproducción de audio.
+
+Este módulo es crucial para la integración de la pista almacenada, permitiendo que se reproduzcan a diferentes velocidades, y combinándolas con las notas generadas en el sintetizador.
+
+\subsection{Reproductor de Audio}
+El módulo \textit{Reproductor de Audio} es responsable de convertir la señal digital combinada de las notas generadas y las pistas reproducidas en una señal analógica que pueda ser compatible con los parlantes. Este módulo utilizará un amplificador para convertir la señal digital a analógica y enviarla a los parlantes.
+
+\begin{figure}[H]
+    \centering
+    % Espacio para el diagrama de caja gris
+    \includegraphics[width=0.5\textwidth]{Imagenes/diag-repro-audio.png}
+    \caption{Diagrama de reproducción}
+\end{figure}
+
+\textbf{Entradas:}
+\begin{itemize}
+    \item señales digitales provenientes del Sintetizador y reproductor de Pistas.
+\end{itemize}
+
+\textbf{Salidas:}
+\begin{itemize}
+    \item Señales de audio analógicas: La señal convertida a analógica que será enviada a los parlantes para su reproducción.
+\end{itemize}
+
+Este módulo es esencial para la salida final del sistema, ya que convierte las señales digitales a una forma que puede ser escuchada por el usuario. Para lograrlo, combina las señales de entrada de manera análoga para luego amplificarlas mediante un PAM8403, un amplificador de audio de clase D que proporciona hasta 3W por canal con una alimentación de 5V. 
+
+\begin{figure}[H]
+    \centering
+    % Espacio para el diagrama de caja gris
+    \includegraphics[width=0.2\textwidth]{Imagenes/PAM.jpg}
+    \caption{amplificador propuesto para el módulo de reproducción. Tomado de https://www.zamux.co/modulo-amplificador-pam-8403-con-potenciometro}
+\end{figure}
+
+Este amplificador es eficiente en términos de consumo energético y permite una reproducción clara del sonido sintetizado, minimizando la distorsión y el ruido. La señal amplificada es enviada a dos parlantes de 8ohm con potencia de 0.5w, asegurando que los efectos de modulación y síntesis sean perceptibles en la salida de audio.
+
+\begin{figure}[H]
+    \centering
+    % Espacio para el diagrama de caja gris
+    \includegraphics[width=0.2\textwidth]{Imagenes/parlantes.jpg}
+    \caption{parlantes propuestos para el módulo de reproducción. Tomado de https://www.mactronica.com.co/parlante-8-ohm-05w-5-cm-mini-altavoz}
+\end{figure}
+
+Se busca que este sistema modular permita la creación de un sintetizador digital funcional, con capacidad para modificar el tono de las notas, controlar la velocidad de las armonías y reproducir dos pistas almacenadas. Durante el desarrollo, se priorizará que el sistema sea fácil de controlar, eficiente en el uso de recursos y de bajo consumo energético, garantizando así un diseño optimizado tanto en funcionalidad como en rendimiento.
+
+
+\section{Diseño}
+
+A continuación, se presentará el diseño de cada módulo del sistema, detallando su desarrollo paso a paso, la programación en Verilog, las pruebas realizadas y la integración en la FPGA.\\
+
+Para la estructura general y el funcionamiento articulado de la FPGA, tenemos el archivo \texttt{top.v} que podemos observar en la sección  Anexos \ref{code:top}.
+El módulo incluye los siguientes archivos para la implementación:
+
+\begin{lstlisting}
+`include "./sintetizador.v"
+`include "./reproductorPista.v"
+\end{lstlisting}
+
+Estos módulos están destinados a gestionar la generación de señales de audio y la reproducción de pistas predefinidas. Su uso permite una mayor escalabilidad y mantenibilidad del código.\\
+\textit{Descripción de señales\\}
+El módulo \texttt{top} cuenta con una serie de señales de entrada y salida que permiten la interacción con el hardware.
+
+\textbf{Entradas del sintetizador\\}
+\begin{itemize}
+    \item \textbf{Notas musicales}: Representadas por señales como \texttt{Do, DoS, Re, ReS, Mi, Fa, FaS, Sol, SolS, La, LaS, Si}, permiten la activación de diferentes tonos en el sintetizador.
+    \item \textbf{Encoder de control}: Señales \texttt{canalA} y \texttt{canalB} utilizadas para modificar parámetros en tiempo real.
+    \item \textbf{Señal de reset}: La entrada \texttt{sw} se encarga de reiniciar los ajustes del sintetizador.
+\end{itemize}
+
+\textbf{Entradas del Reproductor de Pistas\\}
+\begin{itemize}
+    \item \textbf{Control de velocidad}: Señales \texttt{PcanalA} y \texttt{PcanalB} que permiten la selección de aumento de velocidad.
+    \item \textbf{Reset del encoder}: La señal \texttt{Psw} reinicia el control de pistas.
+    \item \textbf{Botón de reproducción}: Activación o desactivación de la pista a través de la señal \texttt{boton}.
+\end{itemize}
+
+\textbf{Salidas del Sistema}
+\begin{itemize}
+    \item \textbf{Generación de onda}: Cada nota produce una señal de salida específica (\texttt{ondaDo, ondaDoS, ondaRe, ... ondaSi}).
+    \item \textbf{Salida de la pista}: La reproducción de audio se emite a través de la señal \texttt{pista}.
+\end{itemize}
+
+\textit{Flujo de Datos y Funcionamiento}
+El sistema funciona de la siguiente manera:
+\begin{enumerate}
+    \item Cuando se presiona una tecla (entrada de nota), el sintetizador genera una onda correspondiente.
+    \item Si se usa el encoder del sintetizador, se pueden modificar características del sonido en tiempo real, correspondientes al efecto de \textit{vibrato}.
+    \item Si se usa el encoder del reproductor de pistas permite modificar en tiempo real la velocidad de la melodia pre guardada.
+\end{enumerate}
+
+En síntesis se obtiene lo que se observa en la Figura \ref{fig:diagramaTop}.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{Imagenes/Diagramas/top(1).png}
+    \caption{Diagrama \texttt{top.v}}
+    \label{fig:diagramaTop}
+\end{figure}
+
+\subsection{Módulo Sintetizador}
+
+
+Es el núcleo del sistema, combinando señales del pulsador y el encoder para sintetizar el sonido. Implementa una lógica de control que selecciona la frecuencia adecuada para cada nota. Integra 5 generadores de notas, un divisor de frecuencia base y un módulo de un encoder. En la seccion de Anexos \ref{code:sintetizador} se puede observar el codigo completo del modulo en Verilog.\\
+   \textit{\\Componentes Clave:}
+        \begin{itemize}
+            \item Divisor de 25 MHz a 25 kHz (\texttt{frecDivMain.v}).
+            \item Contador de 5 bits (\texttt{encoderMod.v}).
+            \item 5 instancias de \texttt{pulsadorNote.v} (notas musicales).\\
+        \end{itemize}
+Cada pulsador activa una nota cuya frecuencia es modulada por el contador del encoder.\\
+Con las entradas bien definidas, se delimitó el comportamiento del módulo sintetizador como se puede observar en la Figura \ref{fig:modulo sintetiador especificado}:
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{Imagenes/modulo_sintetizador_especifico.png}
+    \caption{Modulo Sintetizador delimitado.}
+    \label{fig:modulo sintetiador especificado}
+\end{figure}
+En síntesis se obtiene lo que se observa en la Figura \ref{fig:diagramaTop}.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{Imagenes/Diagramas/sintetizador(1).png}
+    \caption{Diagrama \texttt{sintetizador.v}}
+    \label{fig:diagramaSynth}
+\end{figure}
+\subsubsection{Manejo de Entradas}
+
+En este módulo, el propósito general es activar una nota musical solo cuando se presiona un pulsador. Se utilizarán tres teclados de membrana matricial 1x4 como entrada para seleccionar las notas musicales correspondientes. Cada tecla del teclado se conecta a la FPGA mediante una configuración de líneas de entrada/salida, permitiendo la lectura de las señales generadas al presionar las teclas como se puede observar en la Figura \ref{fig:esquema conexión teclado}.\\
+El código de Verilog que explica el comportamiento esta en la sección de Anexos \ref{code:pulsadorNote}.
+
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\linewidth]{Imagenes/esquema_conexion_teclado.png}
+    \caption{Esquema de conexión para teclado de membrana matricial 1x4.}
+    \label{fig:esquema conexión teclado}
+\end{figure}
+
+Observando el esquema, es claro que cada una de las membranas del teclado se comporta como un pulsador normalmente abierto. Por lo cual es posible conectar la quinta entrada a una fuente, y en cada salida colocar una resistencia para después dirigirse a la FPGA. Sin embargo, para simplificar los componentes físicos y los futuros diseños de PCB, es también posible realizar la siguiente conexión: 
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.75\linewidth]{Imagenes/resis_entrada_pullup.png}
+    \caption{Esquema con Resistencia de pull up}
+    \label{fig:resistencia pullupl}
+\end{figure}
+
+Como se muestra en la Figura \ref{fig:resistencia pullupl}, se utiliza una resistencia de pull-up en cada línea de entrada del teclado. Esto asegura que, cuando no se presiona ninguna tecla, la señal de entrada se mantenga en un estado alto (5V) debido a la resistencia que se conecta entre el pin de entrada y la fuente de alimentación. Al presionar una tecla, el pin de entrada se conecta a tierra (0V), lo que genera una señal baja que puede ser detectada por la FPGA. Sin embargo, para manejar una lógica positiva se niega la entrada. De modo que, el 1 lógico se presentará al pulsar el teclado y el 0 lógico cuando no se pulsa y sigue normalmente abierto. 
+
+La utilización de la resistencia de pull-up interna simplifica el diseño, ya que no es necesario agregar resistencias externas, reduciendo la cantidad de componentes físicos y facilitando el diseño de la PCB. Para configurar la resistencia de pull-up en el archivo de restricciones (`.xdc`), se asigna la propiedad `PULLUP` a cada pin de entrada correspondiente al teclado de membrana, de la siguiente manera:
+
+\begin{lstlisting}[language=Tcl, basicstyle=\footnotesize\ttfamily, breaklines=true, columns=flexible]
+set_property PULLUP true [get_ports] DO
+\end{lstlisting}
+Con base en lo anterior se pueden encontrar las siguientes características.\\
+ \textit{\\Parámetros:}
+        \begin{itemize}
+            \item \texttt{FrecIn}: Frecuencia de entrada (ej: 25 kHz).
+            \item \texttt{FrecOut}: Frecuencia de la nota (ej: 440 Hz para La4).\\
+        \end{itemize}
+    \textit{Entradas/Salidas:}
+        \begin{itemize}
+            \item Entradas: \texttt{clockIn}, \texttt{pulsador}, \texttt{modulador} (5 bits).
+            \item Salida: \texttt{ondaOut}\\.
+        \end{itemize}
+    \textit{Funcionamiento:} Instancia \texttt{frecDiv.v} para generar la frecuencia. Habilita la salida solo si \texttt{pulsador} está activo.\\
+    \textit{\\Dependencias:} Requiere \texttt{frecDiv.v} para la generación de frecuencia.\\
+\\En síntesis se obtiene lo que se observa en la Figura \ref{fig:diagramaPulsador}.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{Imagenes/Diagramas/pulsadorNote.png}
+    \caption{Diagrama \texttt{pulsadorNote.v}}
+    \label{fig:diagramaPulsador}
+\end{figure}
+\subsubsection{Divisores de frecuencias}
+
+Las notas se manejan en paralelo. Lo cual permite que el usuario pueda tocar tantas notas como quiera simultáneamente. El objetivo general es generar una señal de salida con frecuencia configurable desde una señal de entrada.\\
+Para esto tenemos en este modulo, dos divisores de frecuencia principales:\\
+\textbf{\\frecDivMain\\}
+Este modulo lleva el clock de entrada de $25~MHz$, que es el de la FPGA a un clock de salida de $25~kHz$, ya que es una frecuencia demasiada alta en comparación a las frecuencias que se quieren obtener y ademas se utilizara para otro divisor de frecuencia explicado a continuación, así como al divisor de frecuencia de la reproducción de melodías.
+El codigo en Verilog se lo puede ver detenidamente en la sección de Anexos \ref{code:frecDivMain}. \\
+    \textit{\\Parámetros:}
+        \begin{itemize}
+            \item \texttt{FrecIn}: Frecuencia de entrada (ej: 25 MHz).
+            \item \texttt{FrecOut}: Frecuencia deseada de salida (ej: 25 kHz).\\
+        \end{itemize}
+    \textit{Entradas/Salidas:}
+        \begin{itemize}
+            \item Entrada: \texttt{clockIn} (reloj de la FPGA).
+            \item Salida: \texttt{clockOut} (señal dividida).\\
+        \end{itemize}
+    \textit{Funcionamiento:} Calcula el divisor \( N = \frac{\texttt{FrecIn}}{\texttt{FrecOut}} \). Invierte \texttt{clockOut} cada \( N/2 \) ciclos para generar una onda cuadrada.\\
+\\En síntesis se obtiene lo que se observa en la Figura \ref{fig:diagramafrecDivMain}.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{Imagenes/Diagramas/frecDivMain.png}
+    \caption{Diagrama \texttt{frecDivMain.v}}
+    \label{fig:diagramafrecDivMain}
+\end{figure}
+\textbf{\\frecDiv\\}
+El objetivo principal es generar una señal modulable mediante un divisor de frecuencia ajustable. El codigo en Verilog se lo puede ver detenidamente en la sección de Anexos \ref{code:frecDiv}. \\
+    \textit{\\Parámetros:}
+        \begin{itemize}
+            \item \texttt{FrecIn}: Frecuencia de entrada (ej: 25 kHz).
+            \item \texttt{FrecOut}: Frecuencia deseada de salida (ej: 440 Hz).\\
+        \end{itemize}
+    \textit{Entradas/Salidas:}
+        \begin{itemize}
+            \item Entrada:\texttt{clockIn}, \texttt{modulador} (7 bits).
+            \item Salida: \texttt{clockOut}.\\
+        \end{itemize}
+    \textit{Funcionamiento:\\}Calcula \( N = \frac{\texttt{FrecIn}}{2 \times \texttt{FrecOut}} \). Ajusta dinámicamente el divisor usando \( \texttt{modulador}/10 \).\\
+\\En síntesis se obtiene lo que se observa en la Figura \ref{fig:diagramafrecDiv}.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{Imagenes/Diagramas/frecDiv.png}
+    \caption{Diagrama \texttt{frecDiv.v}}
+    \label{fig:diagramafrecDiv}
+\end{figure}
+\subsubsection{Modulador de notas}
+Para el encoder rotativo se necesita dos módulos principales, de manera secuencial, en el cual se define primero, si se va a sumar o restar y el contador, que define que tanto va a aumentar o disminuir la frecuencia.\\ \\Para esto tenemos un concepto básico musical llamado \textit{Vibrato}, en el que profundizaremos en la sección de Anexos \ref{Vibrato}. \\
+\textbf{\\encoder.v\\}
+
+El codigo en Verilog se puede encontrar en la seccion de Anexos \ref{code:encoder}. Se necesita decodificar las señales de un encoder rotativo para determinar la dirección de giro (\texttt{giroPositivo} o \texttt{giroNegativo}).\\
+Para este diseño, se uso inicialmente el software \textit{Digital}, que resulto en la configuracion que se observa en la Figura \ref{fig:encoderDigital}.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{encoderDesign(1).png}
+    \caption{Encoder en \textit{Digital}.}
+    \label{fig:encoderDigital}
+\end{figure}
+Algunos de los módulos claves son:
+        \begin{itemize}
+            \item \texttt{divFrec}: Divisor de frecuencia de 50 MHz a 500 Hz.
+            \item \texttt{DIG\_D\_FF\_1bit}: Flip-flop D con salida \( Q \) y \( \overline{Q} \) para sincronizar  \texttt{canalA} y \texttt{canalB} con el reloj dividido.
+            \item \texttt{DIG\_JK\_FF}: Flip-flop JK para lógica de detección de dirección.
+            \item \texttt{Demux1}: Demultiplexor 1:2 para asignar la salida según la dirección.\\
+        \end{itemize}
+\textit{Entradas/Salidas:\\}
+        \begin{itemize}
+            \item Entradas: \texttt{clk} (25 MHz), \texttt{canalA}, \texttt{canalB} (señales del encoder).
+            \item Salidas: \texttt{giroPositivo}, \texttt{giroNegativo} (indicadores de dirección).\\
+        \end{itemize}
+\textit{Integración con el Sistema:\\}
+\\Proporciona las señales \texttt{giroPositivo} y \texttt{giroNegativo} a \texttt{encoderMod.v} para modular el contador de 5 bits.\\
+\\En síntesis se obtiene lo que se observa en la Figura \ref{fig:diagramaEncoder}.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{Imagenes/Diagramas/encoder.png}
+    \caption{Diagrama \texttt{encoder.v}}
+    \label{fig:diagramaEncoder}
+\end{figure}
+\textbf{\\encoderMod.v\\}
+El objetivo es Utilizar las señales para modular un contador de 5 bits (0–31), que ajusta parámetros en tiempo real.El codigo en Verilog se puede encontrar en la seccion de Anexos \ref{code:encoderMod}.\\
+\textit{\\Parámetros:}
+        \begin{itemize}
+            \item \texttt{N = 5}: Tamaño del contador (0–31).
+            \item \texttt{MAX\_COUNT = 31}: Límite superior.\\
+        \end{itemize}
+    \textit{Entradas/Salidas:}
+        \begin{itemize}
+           \item Entradas: \texttt{clk}, \texttt{canalA}, \texttt{canalB}, \texttt{sw}.
+            \item Salida: \texttt{contador\_out} (5 bits).\\
+        \end{itemize}
+    \textit{Funcionamiento:} Detecta dirección del encoder mediante flancos de subida. Incrementa/decrementa el contador dentro de 0–31.\\
+    \textit{\\Dependencias:} Requiere \texttt{encoder.v} para decodificar señales del encoder.\\
+\\En el sintetizador, \texttt{contador out} se conecta al puerto modulador de \texttt{pulsadorNote.v}, permitiendo ajustar dinámicamente la frecuencia de las notas según el giro del encoder.\\
+\\En síntesis se obtiene lo que se observa en la Figura \ref{fig:diagramaEncoderMod}.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{Imagenes/Diagramas/encoderMod.png}
+    \caption{Diagrama \texttt{encoderMod.v}}
+    \label{fig:diagramaEncoderMod}
+
+\end{figure}
+\subsection{Módulo generador de pistas}
+El módulo del generador de pistas gestiona la preproducción de pistas que serán armonías mediante la manipulación de señales digitales en la FPGA.
+
+Esta sección se compone de los siguientes módulos:
+
+\textit{\\reproductorPista}: Es el módulo principal del reproductor de melodía que controla la lectura de la ROM y la generación de la señal. 
+
+Este módulo en general, recibe un clk de alta frecuencia y lo divide para obtener diferentes relojes de control. Posterior a ello, usa un contador y la ROM para obtener la frecuencia de la nota que debe sonar para luego enviar la frecuencia obtenida al módulo divFrecMain para generar la onda correspondiente. Adicionalmente se modula la frecuencia usando encoderModB con el que se controla la velocidad de reproducción y se envía la señal final al módulo de reproducción.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{Imagenes/Diagramas/reproductorPista.png}
+    \caption{Diagrama \texttt{reproductor de pista}}
+    \label{fig:reproductor pista}
+\end{figure}
+
+\textit{\\romContador}:La ROM (romContador) es el módulo que se comporta como una memoria ROM que almacena una secuencia de frecuencias correspondientes a las notas de una pista musical. En ella, se hace uso de un contador que recorre las direcciones de la ROM para reproducir la secuencia de notas.
+
+Cuando el botón de activación está presionado, el contador avanza y la ROM envía la frecuencia de la nota actual a la salida.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{Imagenes/Diagramas/romContador.png}
+    \caption{Diagrama \texttt{romContador.v}}
+    \label{fig:romContador}
+\end{figure}
+
+Dentro de este se implementa otro módulo, \textit{\\DIGCounterNbit} es un contador de N bits que se utiliza para recorrer las direcciones de la ROM. Su función principal es incrementar un valor (el contador) cada vez que recibe un flanco de subida en su señal de reloj (C), lo que permite avanzar en la secuencia de notas almacenada en la ROM.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{Imagenes/Diagramas/DIG_Counter_Nbit.png}
+    \caption{Diagrama \texttt{DIGCounterNbit}}
+    \label{fig:romContador}
+\end{figure}
+
+\textit{\\divFrecMain}: En primer lugar, este módulo ajusta la velocidad de reproducción de la pista. Toma una señal del reloj de 25 MHz de la FPGA y genera una señal de salida con una frecuencia más baja (2 Hz - 5Hz). De igual manera toma la frecuencia de la nota actual, que es proporcionada por la ROM, y la utiliza para calcular el divisor necesario para generar una señal de salida con esa frecuencia. Corresponde al divisor para leer la melodía pregrabada, que permite definir la frecuencia de salida (FrecOut) de manera dinámica y ajustarla en tiempo real. En lugar de utilizar valores fijos, este módulo recalcula continuamente el divisor en función de la frecuencia deseada cada vez que se instancia, lo que lo hace ideal para generar múltiples notas musicales con diferentes frecuencias sin necesidad de múltiples divisores individuales.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{Imagenes/Diagramas/divFrecMain.png}
+    \caption{Diagrama \texttt{divFrecMain.v}}
+    \label{fig:romContador}
+\end{figure}
+
+
+Cada vez que se instancia el módulo, debe recalcular el divisor necesario para generar la frecuencia de salida deseada. Esto permite que el generador de pistas sea flexible y pueda manejar diferentes frecuencias de notas sin necesidad de hardware adicional.
+
+
+\textit{\\encoderModB}: Este módulo permite ajustar la velocidad de reproducción de la pista contralada por su entrada de un encoder. Detecta los giros del encoder y actualiza un contador que se utiliza para modular la frecuencia de la pista. En este módulo se implementa una FSM que tiene 4 estados, correspondientes a las combinaciones de las señales A y B en el encoder para variar la velocidad de reproducción de la melodía. El sistema comienza en el estado 00 (reposo o inicio), desde donde puede pasar a 01 si A=0, B=1 (posible giro negativo) o a 10 si A=1, B=0 (posible giro positivo). En el estado 01, si A=1, B=1, el sistema avanza al estado 11, confirmando un giro negativo; en caso contrario, si A=0, B=0, regresa a 00, indicando ruido o falta de movimiento. De manera similar, en el estado 10, si A=1, B=1, se confirma un giro positivo, mientras que si A=0, B=0, vuelve a 00. Finalmente, el estado 11 actúa como una transición antes de volver al inicio: si A=0, B=1, regresa a 01 (continuación del giro negativo); si A=1, B=0, cambia a 10 (continuación del giro positivo); y si A=0, B=0, retorna a 00, indicando el fin del movimiento.
+
+
+
+\subsection{Reproductor de audio}
+El módulo de reproducción de audio tiene la tarea de convertir las señales digitales generadas por la FPGA en una señal analógica para ser amplificada y reproducida por parlantes. Este proceso se realiza mediante una red de resistencias sumadoras y el amplificador PAM8403.
+
+\subsubsection{Generación de Señales Digitales en la FPGA}
+Cada una de las \textbf{13 señales digitales} generadas por la FPGA corresponde a una onda cuadrada:
+\begin{itemize}
+    \item \textbf{5 señales}: Cada una asociada a un botón que representa una nota musical.
+    \item \textbf{1 señal}: Corresponde a la melodía almacenada en la ROM.
+\end{itemize}
+Estas señales son trenes de pulsos que oscilan entre $0V$ y $5V$  con una frecuencia determinada por la nota musical.
+
+\subsubsection{Conversión Digital a Analógica mediante Red de Resistencias}
+Para convertir estas señales digitales en una señal analógica combinada, se emplea una \textbf{red de resistencias en paralelo}. Cada señal pasa por una resistencia antes de llegar a un nodo común.
+
+\textit{\\Principio de Funcionamiento\\}
+Cada señal digital se suma en el nodo común y genera un voltaje analógico proporcional al número de señales activas. Matemáticamente, la salida $V_{out}$ se expresa como:
+\begin{equation}
+    V_{out} = \frac{1}{13} \sum_{i=1}^{13} V_i
+\end{equation}
+Donde $V_i$ es el voltaje de cada una de las 13 señales digitales.
+
+\textit{\\Esquema del Circuito\\}
+El esquema del sumador resistivo
+\begin{figure}[ht]
+\centering
+\resizebox{0.9\columnwidth}{!}{
+\begin{circuitikz}
+\foreach \i in {0,2,4,6,8,10,12,14,16,18,20,22,24} {
+    \draw (\i,4) node[anchor=south] {Salida FPGA} to[R, l=$R$] (\i,2);
+}
+\draw (0,2) -- (24,2) to(26,1) -- (26,0) node[ground]{};
+\draw (26,1) -- (28,1) node[right]{Entrada PAM8403};
+\end{circuitikz}}
+\caption{Circuito sumador de resistencias conectando la FPGA al amplificador PAM8403.}
+\label{fig:sumador_resistencias}
+\end{figure}
+
+
+
+Cada resistencia tiene un valor típico entre $100\Omega$, asegurando una conversión adecuada sin sobrecargar la FPGA.
+
+\subsubsection{Amplificación con PAM8403}
+El amplificador \textbf{PAM8403} se encarga de amplificar la señal analógica proveniente de la red de resistencias para que pueda ser reproducida por los parlantes.
+
+\textit{\\Conexión del PAM8403\\}
+El amplificador tiene dos canales de entrada:
+\begin{itemize}
+    \item \textbf{Canal Izquierdo (L)}: Recibe la señal combinada de las 5 notas musicales.
+    \item \textbf{Canal Derecho (R)}: Recibe la señal de la melodía almacenada en ROM.
+\end{itemize}
+
+\textit{\\Diagrama de Conexión\\}
+Se representa como la Figura \ref{fig:diagRepro}:
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{Imagenes/diag-repro-audio.png}
+    \caption{Esquema para la amplificación}
+    \label{fig:diagRepro}
+\end{figure}
+
+
+\subsubsection{Funcionamiento Completo del Sistema}
+\begin{enumerate}
+    \item \textbf{La FPGA genera señales digitales} de onda cuadrada para las notas y la melodía.
+    \item \textbf{Las señales digitales pasan por la red de resistencias}, convirtiéndose en una señal analógica combinada.
+    \item \textbf{El amplificador PAM8403 recibe y amplifica la señal}, distribuyéndola a los parlantes.
+    \item \textbf{Los parlantes reproducen el sonido}: el izquierdo para las notas en tiempo real y el derecho para la melodía almacenada.
+\end{enumerate}
+
+\section{Montaje y pruebas}
+En primera instancia se realizo el esquemático en el que se basaron todos los diseños, en la Figura \ref{fig:esquematic} lo observamos hecho en \textit{Kicad}.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1.2\linewidth]{ESQUEMATICO.png}
+    \caption{Esquemático proyecto}
+    \label{fig:esquematic}
+\end{figure}
+Después se pudo realizar las pruebas correspondientes a los códigos y simulaciones, se pudo hacer las pruebas en una protoboard, tal como lo vemos en la Figura \ref{fig:protoboard}.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{protoboard.PNG}
+    \caption{Montaje en protoboard}
+    \label{fig:protoboard}
+\end{figure}
+En la etapa de montaje del proyecto, inicialmente se diseñó una PCB para integrar y organizar los componentes de manera compacta y eficiente como lo observamos en la Figura \ref{fig:impresion}. 
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{IMPRESION.jpg}
+    \caption{Diseño para impresión de PCB}
+    \label{fig:impresion}
+\end{figure}
+Sin embargo, debido a inconvenientes en la impresión de la tarjeta, nos vimos en la necesidad de recurrir a una baquela universal como alternativa. Esto implicó un ensamblaje manual más detallado, asegurando la correcta disposición y conexión de los módulos mediante soldadura punto a punto. A pesar del cambio en la metodología, se garantizó la funcionalidad del sistema, manteniendo la distribución de señales y la correcta integración de los componentes del sintetizador.
+
+
+Posterior a la impresión y correspondiente soldadura de los elementos necesarios obtuvimos lo que se puede observar en la Figura \ref{fig:PCB}.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{pcb.PNG}
+    \caption{Impresión PCB}
+    \label{fig:PCB}
+\end{figure}
+Como fue mencionado hubo errores de impresión y soldadura, por lo que en la Figura \ref{fig:baquela} podemos ver el resultado en la baquela universal.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{baquela.PNG}
+    \caption{Montaje baquela Universal}
+    \label{fig:baquela}
+\end{figure}
+Para el diseño de la carcasa 3D utilizamos el software \textit{Inventor}, el resultado del modelo fue el observado en la Figura \ref{fig:carcasa}.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{carcasa1.jpeg}
+    \caption{Diseño de carcasa}
+    \label{fig:carcasa}
+\end{figure}
+El resultado final del proyecto se puede ver en la Figura \ref{fig:final}.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{IMG_3860.jpeg}
+    \caption{Resultado final}
+    \label{fig:final}
+\end{figure}
+
+\section{Descripción y comparac\textbf{}ión de la solución}
+En comparación con los resultados esperados, la implementación del sintetizador en FPGA se llevó a cabo de manera exitosa, cumpliendo con la totalidad del calendario establecido. Todas las funcionalidades principales fueron alcanzadas conforme a lo planificado, con la excepción de algunos objetivos no funcionales que se plantearon al inicio del proyecto.\\En primera instancia se omitieron los indicadores led, esta desviación se debió a que una de las regletas de la FPGA presentó fallos operativos, mientras que la otra disponible estaba destinada al manejo de señales analógicas, lo que imposibilitó su uso para este propósito. \\
+Ademas el objetivo era generar varias notas por lo que realizaron varias pruebas de hasta cuántas notas podía generar la FPGA dentro de sus limnitaciones; en los resultados obtenidos fue posible generar las 5 primeras notas; a continuación se enumeran las restricciones que impone la FPGA par que no se puedan generar más notas.
+\begin{itemize}
+    \item \textbf{Consumo de Corriente y Limitación de Pines de la FPGA\\}
+Las FPGAs tienen una capacidad limitada de corriente que pueden suministrar a sus pines de entrada/salida (GPIO). Cada membrana consume una pequeña cantidad de corriente cuando está activa. Si la suma de estas corrientes supera la capacidad de los reguladores internos de la FPGA o la corriente máxima permitida por los GPIO, pueden ocurrir fallos en la detección de señales o incluso daños en la FPGA.\\
+La FPGA BlackIce40 tiene restricciones de corriente, donde cada GPIO puede suministrar aproximadamente \textbf{8 mA} y el consumo total del banco de pines no debe superar \textbf{50 mA}. Si se excede este límite al conectar múltiples teclados de membrana, la FPGA puede no reconocer correctamente las entradas o entrar en un estado errático.\\
+\item \textbf{Resistencia de Pull-Up Insuficiente o Interacción entre Membranas\\}
+Los teclados de membrana funcionan con un circuito de \textbf{resistencias pull-up} para mantener la suma analogica que se hace hacia el PAM. Si la resistencia es demasiado grande (\textgreater 20k$\Omega$), el \textbf{tiempo de subida de la señal} (rise time) aumenta y la FPGA puede no detectar correctamente los cambios de estado. Por otro lado, si la resistencia es demasiado baja (\textless 4.7k$\Omega$), el consumo de corriente aumenta y puede contribuir a la saturación del sistema.Además, si se usan \textbf{resistencias pull-up compartidas entre varias membranas}, se pueden generar \textbf{fugas de corriente} entre líneas, provocando detecciones erróneas.\\
+\item \textbf{Contaminación de Señales y Ruido Eléctrico\\}
+Cuando se conectan múltiples teclados de membrana a la FPGA, pueden ocurrir problemas de \textbf{interferencia electromagnética (EMI)} y \textbf{acoplamiento de señales entre líneas adyacentes}. Este fenómeno se da cuando los cables que transportan señales digitales inducen \textbf{corrientes parásitas} en líneas cercanas, causando pulsos fantasma o falsas detecciones.
+
+Otro problema es la \textbf{capacitancia parásita} de los cables y pines, lo cual puede provocar retardos en las señales y fallos en la detección de teclas. Este efecto es más pronunciado si se usan \textbf{cables largos sin blindaje}, ya que pueden actuar como antenas y captar interferencias externas.
+
+\end{itemize}
+\section{Análisis de recursos FPGA}
+\subsection{Proceso de Síntesis y Mapeo}
+El proceso para extraer la información de consumo de recursos del diseño consta de varias etapas:
+\begin{enumerate}
+    \item Síntesis del código Verilog con \texttt{Yosys} para generar un archivo JSON intermedio.
+    \item Mapeo de lógica a elementos de la FPGA con \texttt{nextpnr-ice40}.
+    \item Generación de archivo de ubicación y ruteo.
+    \item Generación del bitstream para la programación del dispositivo.
+\end{enumerate}
+
+Se usó la opción \texttt{--log} en \texttt{nextpnr-ice40} para obtener información detallada del proceso de colocación y ruteo.
+
+\subsection{Utilización de Recursos}
+El archivo de log \texttt{top.log} muestra los siguientes datos:
+
+\begin{itemize}
+    \item \textbf{Celdas Lógicas (LCs)}: 2863 de 7680 utilizadas (37\%).
+    \item \textbf{Memoria RAM Embebida}: 3 de 32 bloques utilizados.
+    \item \textbf{Pines de Entrada/Salida (SB\_IO)}: 8 de 8 utilizados (100\%).
+    \item \textbf{Buffers Globales (SB\_GB)}: 2 de 8 utilizados (25\%).
+    \item \textbf{Fases de Reloj (PLLs)}: 0 de 2 utilizadas.
+    \item \textbf{Warmboot}: 0 de 1 utilizado.
+\end{itemize}
+
+Estos valores indican que el diseño aún tiene espacio para expansión en términos de lógica y memoria, pero ha alcanzado el límite de pines de entrada/salida.
+
+\subsection{Análisis a Nivel de Transistores}
+Cada celda lógica (LC) en la FPGA iCE40HX8K contiene:
+\begin{itemize}
+    \item Una LUT4 (Look-Up Table de 4 entradas).
+    \item Un Flip-Flop (FF).
+\end{itemize}
+
+Estimando el uso de transistores:
+\begin{itemize}
+    \item Cada LUT4 requiere aproximadamente 20 transistores.
+    \item Cada Flip-Flop usa alrededor de 10 transistores.
+\end{itemize}
+
+Con 2863 celdas lógicas utilizadas:
+\begin{align*}
+    \text{Transistores en LUTs} &= 2863 \times 20 = 57,260.\\
+    \text{Transistores en Flip-Flops} &= 2863 \times 10 = 28,630.\\
+    \text{Total Aproximado} &= 85,890 \text{ transistores.}
+\end{align*}
+
+Estos cálculos excluyen los multiplexores internos, buffers y otros elementos auxiliares.
+
+\subsection{Iteraciones de Place \\& Route}
+La herramienta \texttt{nextpnr-ice40} realiza múltiples iteraciones para optimizar la distribución de componentes en la FPGA. Algunas de estas iteraciones son:
+
+\begin{lstlisting}[language=Python]
+At iteration #0, type ALL: wirelen solved = 19514, legal = 19514; time = 0.06s
+At iteration #1, type ALL: wirelen solved = 20606, spread = 19981, legal = 19981; time = 0.04s
+...
+At iteration #18, type ALL: wirelen solved = 2869, spread = 12064, legal = 12064; time = 0.065s
+\end{lstlisting}
+
+Este proceso busca minimizar la longitud del cableado, mejorar la distribución y asegurar una implementación factible.
+
+\begin{itemize}
+    \item La FPGA aún tiene capacidad en términos de lógica y memoria, pero ha alcanzado el límite de pines I/O.
+    \item Se han utilizado aproximadamente 85,890 transistores solo en la lógica principal.
+    \item La herramienta \texttt{nextpnr-ice40} ha realizado múltiples iteraciones para optimizar la colocación y ruteo.
+    \item Se pueden optimizar los recursos reutilizando pines o multiplexando señales.
+\end{itemize}
+
+Este análisis permite evaluar la escalabilidad y posibles mejoras en el diseño.
+
+\section{Conclusiones}
+El desarrollo de SynthIce permitió la implementación de un sintetizador digital funcional basado en FPGA, demostrando la viabilidad de la síntesis y modulación de sonido en tiempo real a través de un hardware reconfigurable. La arquitectura del sistema, compuesta por módulos de síntesis, reproducción de melodía y procesamiento de audio, permitió generar y controlar sonidos digitales con precisión. La integración de pulsadores para la ejecución de notas, encoders para la modulación y memoria ROM para la reproducción de pistas almacenadas, consolidó un sistema versátil con capacidades avanzadas de control de sonido.
+
+A lo largo del proceso, se logró optimizar el uso de los recursos de la FPGA BlackIce40, asegurando una ejecución eficiente sin comprometer la calidad del audio generado. La implementación en Verilog permitió una estructura modular, facilitando la escalabilidad y futuras mejoras en el diseño. Sin embargo, se presentaron desafíos en la etapa de montaje, principalmente por inconvenientes con la impresión de la PCB, lo que obligó a utilizar una baquela universal para el ensamblaje; junto con las limitaciones de potencia que posee la FPGA por las que tuvimos que ajustar nuestros objetivos.  Aún así la funcionalidad del sistema se mantuvo y se logró la integración efectiva de los componentes.
+
+Este proyecto valida el potencial y menciona las limitaciones de las FPGAs para la síntesis de sonido, destacando ventajas como el procesamiento paralelo y la baja latencia en comparación con soluciones basadas en microcontroladores o software. Aún así al ser un diseño educativo, SynthIce proporciona una base sólida para la exploración de conceptos de síntesis digital y procesamiento de señales en hardware.
+
+Adicionalmente se encuentra se adjunta el repositorio de github: 
+\href{https://github.com/Vaulentzc/ElectronicaDigital1-G4-E2/tree/434fc6cfc4d0e66f29f5c8bcf3b27b251538fbbd/Desafio}{Repositorio de github del proyecto.} (presionar para acceder al link).
+
+
+\section{Trabajos futuros}
+
+A partir de los resultados obtenidos, se identifican varias áreas de mejora y expansión para futuras versiones de SynthIce:  
+
+Implementación de Nuevas Formas de Onda   
+Actualmente, el sintetizador genera ondas cuadradas, pero sería interesante integrar ondas sinusoidales, triangulares y diente de sierra para ampliar la gama de sonidos y mejorar la calidad tonal. Esto se puede lograr mediante técnicas de síntesis digital directa (DDS) o mediante la interpolación de tablas de ondas.  
+ \\
+El sistema actualmente reproduce una pista almacenada en ROM, pero podría ampliarse para admitir múltiples melodías o incluso una interfaz para que los usuarios carguen sus propias secuencias. El uso de memorias externas como EEPROM o tarjetas SD permitiría almacenar un repertorio más amplio.  
+\\
+Implementación de una Interfaz MIDI
+Un siguiente paso sería agregar compatibilidad MIDI, permitiendo la conexión con otros dispositivos musicales, como controladores externos o estaciones de trabajo digitales (DAWs). Esto haría que SynthIce sea una herramienta aún más potente para músicos y productores.  
+\\
+Mejoras en la Salida de Audio dado a que el sistema actualmente usa un amplificador PAM8403 con una red de resistencias para la conversión digital-analógica. Se podría mejorar la calidad del sonido con DACs de mayor precisión o implementando técnicas de filtrado para suavizar las señales de salida.  
+\\
+
+Dado el inconveniente con la impresión de la PCB, un trabajo futuro clave es la revisión y optimización del diseño del circuito impreso, asegurando que pueda ser fabricado sin errores y con una distribución de componentes más eficiente.  
+
+---
+
+Estas mejoras permitirían a  SynthIce  evolucionar hacia un sintetizador más completo, con mejor calidad de audio y mayor versatilidad para aplicaciones educativas y musicales.
+\newpage
+
+\bibliographystyle{IEEEtran}
+\bibliography{bibtex/BIB}
+% biography section
+\newpage
+\section{Anexos}
+
+\subsection{Fundamentos de Teoría Musical para la Síntesis Digital}\label{Teoria musical}
+
+La música occidental se estructura en torno a escalas y frecuencias específicas que permiten la creación de armonía y melodía. Para el diseño del sintetizador digital basado en FPGA, es crucial comprender conceptos básicos como los armónicos, la escala cromática, y la relación entre frecuencia y nota musical.
+
+\subsubsection{Escala Cromática y la cuarta octava}
+
+La escala cromática está compuesta por 5 notas que se distribuyen en semitonos. La frecuencia de cada nota se obtiene mediante la fórmula:
+
+\begin{equation}
+    f_n = 440 \times \left( \sqrt[12]{2} \right)^n
+\end{equation}
+
+Donde $f_n$ es la frecuencia de la nota $n$, y $440$ Hz corresponde a la nota La4 (referencia estándar). En la cuarta octava, las notas varían desde el Do4 hasta el Si4. \cite{musical}
+\begin{center}
+\begin{tabular}{|c|c|c|}
+\hline
+\textbf{Nota} & \textbf{Frecuencia (Hz)} & \textbf{Entero (Hz)}\\
+\hline
+Do4 & $440 \times \left( \sqrt[12]{2} \right)^{-9}$ & 262\\
+Do$\sharp$4/Re$\flat$4 & $440 \times \left( \sqrt[12]{2} \right)^{-8}$ & 277\\
+Re4 & $440 \times \left( \sqrt[12]{2} \right)^{-7}$ & 294\\
+Re$\sharp$4/Mi$\flat$4 & $440 \times \left( \sqrt[12]{2} \right)^{-6}$ & 311\\
+Mi4 & $440 \times \left( \sqrt[12]{2} \right)^{-5}$ & 330\\
+Fa4 & $440 \times \left( \sqrt[12]{2} \right)^{-4}$ & 349\\
+Fa$\sharp$4/Sol$\flat$4 & $440 \times \left( \sqrt[12]{2} \right)^{-3}$ & 370\\
+Sol4 & $440 \times \left( \sqrt[12]{2} \right)^{-2}$ & 392\\
+Sol$\sharp$4/La$\flat$4 & $440 \times \left( \sqrt[12]{2} \right)^{-1}$ & 415\\
+La4 & $440$ & 440\\
+La$\sharp$4/Si$\flat$4 & $440 \times \left( \sqrt[12]{2} \right)^{1}$ & 466\\
+Si4 & $440 \times \left( \sqrt[12]{2} \right)^{2}$ & 494\\
+\hline
+\end{tabular}
+\end{center}
+
+La segunda octava musical abarca desde el Do2 hasta el Si2. Así bien, para pasar de octava es necesario multiplicar o dividir por dos la frecuencia, por ejemplo la frecuencia de $f_{D3} = \frac{1}{2}f_{D4}$.
+
+\begin{table}[H]
+\centering
+\caption{Escala Cromática en la Segunda Octava Musical}
+\begin{tabular}{|c|c|c|}
+\hline
+\textbf{Nota} & \textbf{Frecuencia (Hz)} & \textbf{Entero (Hz)}\\
+\hline
+Do2 & $\frac{1}{4} \times (440 \times \left( \sqrt[12]{2} \right)^{-9})$ & 65 \\
+Do$\sharp$/Re$\flat$2 & $\frac{1}{4} \times (440 \times \left( \sqrt[12]{2} \right)^{-8})$ & 69 \\
+Re2 & $\frac{1}{4} \times (440 \times \left( \sqrt[12]{2} \right)^{-7})$ & 73 \\
+Re$\sharp$/Mi$\flat$2 & $\frac{1}{4} \times (440 \times \left( \sqrt[12]{2} \right)^{-6})$ & 78 \\
+Mi2 & $\frac{1}{4} \times (440 \times \left( \sqrt[12]{2} \right)^{-5})$ & 82 \\
+Fa2 & $\frac{1}{4} \times (440 \times \left( \sqrt[12]{2} \right)^{-4})$ & 87 \\
+Fa$\sharp$/Sol$\flat$2 & $\frac{1}{4} \times (440 \times \left( \sqrt[12]{2} \right)^{-3})$ & 93 \\
+Sol2 & $\frac{1}{4} \times (440 \times \left( \sqrt[12]{2} \right)^{-2})$ & 98 \\
+Sol$\sharp$/La$\flat$2 & $\frac{1}{4} \times (440 \times \left( \sqrt[12]{2} \right)^{-1})$ & 104 \\
+La2 & $\frac{1}{4} \times (440 \times \left( \sqrt[12]{2} \right)^{0})$ & 110 \\
+La$\sharp$/Si$\flat$2 & $\frac{1}{4} \times (440 \times \left( \sqrt[12]{2} \right)^{1})$ & 117 \\
+Si2 & $\frac{1}{4} \times (440 \times \left( \sqrt[12]{2} \right)^{2})$ & 123 \\
+\hline
+\end{tabular}
+\end{table}
+
+
+\subsubsection{Tonos y Semitonos}
+
+Un \emph{semitono} es la menor distancia entre dos notas en la música occidental, mientras que un \emph{tono} está compuesto por dos semitonos. La relación de frecuencia entre dos notas separadas por un semitono es:
+
+\begin{equation}
+    f_2 = f_1 \times \sqrt[12]{2}
+\end{equation}
+
+Ahora bien, para comparar estos datos con los resultados teóricos se obtienen los valores de FE y ME a partir de FA1 y FA2.
+
+Se puede ver que FE es el resultado de la summa de FA1 y FA2 de la siguiente manera
+
+\begin{equation}
+    F_E = f_{A1}+f_{A2}= 90,06 + (-139,5)
+    F_E = -49,44
+\end{equation}
+
+Para un tono completo (dos semitonos), la relación de frecuencia es:
+
+\begin{equation}
+    f_2 = f_1 \times \sqrt[6]{2}
+\end{equation}
+
+\subsubsection{Armónicos y Timbre Musical}
+
+Un sonido musical no está compuesto por una sola frecuencia, sino por una combinación de armónicos. Estos son múltiplos enteros de la frecuencia fundamental ($f_0$): \cite{musical}
+
+\begin{equation}
+    f_n = n \cdot f_0
+\end{equation}
+
+Donde $n$ es el número del armónico. La amplitud de estos armónicos define el \emph{timbre} del sonido, diferenciando un piano de un violín, aunque toquen la misma nota.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\textwidth]{Imagenes/espectro_armonicos.png}
+    \caption{Representación del espectro de armónicos de una nota en un piano. \cite{armonicos}}
+\end{figure}
+
+De modo que se puede estimar que, si el máximo de amplitud del armónico fundamental es $1$, la amplitud del segundo y tercer armónico de un piano tiene un valor de $0.34$ y $0.16$ aproximadamente.\\
+
+\subsubsection{Acordes y su Relación de Frecuencia}
+
+Un \emph{acorde} es un conjunto de tres o más notas que suenan simultáneamente, creando una estructura armónica. En el caso de los acordes de \emph{tríada}, se componen de tres notas: la \emph{tónica}, la \emph{tercera} y la \emph{quinta}.
+
+\begin{itemize}
+    \item \textbf{Acorde Mayor:} Formado por la tónica ($f_0$), una tercera mayor ($f_0 \times (\sqrt[12]{2})^4$) y una quinta justa ($f_0 \times (\sqrt[12]{2})^7$).
+    \item \textbf{Acorde Menor:} Similar al mayor, pero la tercera es menor ($f_0 \times (\sqrt[12]{2})^3$).
+\end{itemize}
+
+Las relaciones de frecuencia en estos acordes producen sensaciones de consonancia y disonancia. Debido a los armónicos de cada una de las notas tocadas, si las notas tienen consonancia sus armónicos o fundamentales coinciden, mientras que en disonancia sucede lo contrario. \cite{teoría_musical}
+
+\begin{table}[H]
+    \centering
+    \caption{Mediciones de deflexión montaje 1}
+    \begin{tabular}{|c|c|c|c|}
+    \hline
+    \textbf{Medición} & \textbf{A(mm)} & \textbf{B(mm)} & \textbf{C(mm)} \\ \hline
+    1 & 0,20 & 0,65 & 0,53 \\ \hline
+    2 & 0,21 & 0,65 & 0,54 \\ \hline
+    3 & 0,23 & 0,71 & 0,56 \\ \hline
+    4 & 0,23 & 0,71 & 0,55 \\ \hline
+    5 & 0,23 & 0,69 & 0,56 \\ \hline
+    \textbf{Promedio} & \textbf{0,22} & \textbf{0,68} & \textbf{0,55} \\ \hline
+    \end{tabular}
+\end{table}
+
+
+
+\begin{table}[H]
+    \centering
+    \caption{Mediciones de deflexión montaje 2}
+    \begin{tabular}{|c|c|c|c|}
+    \hline
+    \textbf{Medición} & \textbf{A(mm)} & \textbf{B(mm)} & \textbf{C(mm)} \\ \hline
+    1 & 0,30 & 0,86 & 0,63 \\ \hline
+    2 & 0,31 & 0,86 & 0,63 \\ \hline
+    3 & 0,32 & 0,87 & 0,63 \\ \hline
+    4 & 0,32 & 0,87 & 0,63 \\ \hline
+    5 & 0,31 & 0,85 & 0,63 \\ \hline
+    \textbf{Promedio} & \textbf{0,31} & \textbf{0,86} & \textbf{0,63} \\ \hline
+    \end{tabular}
+\end{table}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Así un planteamiento o implementación inicial para la creación de ondas cuadradas en la FPGA en Verilog es la siguiente:
+\begin{lstlisting}[style=verilog]
+module square_wave #(parameter N = 32) (
+    input clk,
+    input reset,
+    input [N-1:0] phase_inc,
+    output reg wave
+);
+    reg [N-1:0] phase_acc = 0;
+    
+    always @(posedge clk or posedge reset) begin
+        if (reset) phase_acc <= 0;
+        else phase_acc <= phase_acc + phase_inc;
+        
+        wave <= (phase_acc < {N{1'b1}} >> 1) ? 1'b0 : 1'b1;
+    end
+endmodule
+\end{lstlisting}
+
+De modo que, la asignación de notas musicales se da mediante la Tabla \ref{tab:frec} de frecuencias la siguiente manera.
+\begin{table}[H]
+\centering
+\begin{tabular}{|l|l|l|}
+\toprule
+\textbf{Nota} & \textbf{Frecuencia (Hz)} & \textbf{Phase\_inc (hex)} \\
+\midrule
+C4  & 261.63 & 0x16E99 \\
+C\#4 & 277.18 & 0x18B4A \\
+D4  & 293.66 & 0x1A6C3 \\
+... & ... & ... \\
+\bottomrule
+\end{tabular}
+\caption{Tabla de frecuencias}
+\label{tab:frec}
+\end{table}
+\subsubsection{Vibrato}\label{Vibrato}
+\begin{itemize}
+    \item Requiere LFO de baja frecuencia (0.1-30 Hz)
+    \item Modulación de frecuencia:
+    \begin{equation}
+        f_{\text{mod}} = f_{\text{base}} + \Delta f \cdot \text{LFO}(t)
+    \end{equation}
+    \item Implementación:
+    \begin{lstlisting}[style=verilog]
+reg [31:0] lfo_phase;
+wire [15:0] lfo_out = lfo_phase[31:16]; // Usar MSBs
+
+always @(posedge clk) begin
+    lfo_phase <= lfo_phase + (5 * (2 32)) / 12_000_000; // LFO 5 Hz
+end
+
+assign modulated_phase_inc = base_phase_inc + (lfo_out * depth >> 8);
+    \end{lstlisting}
+\end{itemize}
+\newpage
+\subsection{Códigos}
+
+\subsubsection{top.v}\label{code:top}
+\lstinputlisting[style=verilogStyle]{top.v}
+\newpage
+\subsubsection{sintetizador.v}\label{code:sintetizador}
+\lstinputlisting[style=verilogStyle]{sintetizador.v}
+\newpage
+\subsubsection{reproductorPista.v}\label{code:reproductorPista}
+\lstinputlisting[style=verilogStyle]{reproductorPista.v}
+\newpage
+\subsubsection{pulsadorNote.v}\label{code:pulsadorNote}
+\lstinputlisting[style=verilogStyle]{pulsadorNote.v}
+\newpage
+\subsubsection{frecDivMain.v}\label{code:frecDivMain}
+\lstinputlisting[style=verilogStyle]{frecDivMain.v}
+\newpage
+\subsubsection{frecDiv.v}\label{code:frecDiv}
+\lstinputlisting[style=verilogStyle]{frecDiv.v}
+\newpage
+\subsubsection{romContador.v}\label{code:romContador}
+\lstinputlisting[style=verilogStyle]{romContador.v}
+\newpage
+\subsubsection{encoder.v}\label{code:encoder}
+\lstinputlisting[style=verilogStyle]{encoder.v}
+\newpage
+\subsubsection{encoderMod.v}\label{code:encoderMod}
+\lstinputlisting[style=verilogStyle]{encoderMod.v}
+\newpage
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+\end{document}
+
+
